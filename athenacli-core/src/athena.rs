@@ -149,6 +149,9 @@ fn progress_spinner() -> ProgressBar {
 ///
 /// `show_progress` renders a live `Queued/Running... 1.2s` spinner on stderr
 /// while the query executes; the background metadata refresher passes `false`.
+/// With a `region`, the console URL is printed above the spinner as soon as
+/// the query is submitted, so long runs can be watched in the AWS console.
+#[allow(clippy::too_many_arguments)]
 pub async fn run_query(
     client: &Client,
     sql: &str,
@@ -156,6 +159,7 @@ pub async fn run_query(
     catalog: &str,
     s3_staging_dir: Option<&str>,
     work_group: Option<&str>,
+    region: Option<&str>,
     show_progress: bool,
 ) -> anyhow::Result<QueryRun> {
     let started = Instant::now();
@@ -190,6 +194,13 @@ pub async fn run_query(
             .query_execution_id()
             .ok_or_else(|| anyhow!("StartQueryExecution returned no QueryExecutionId"))?
             .to_string();
+
+        // At submit time (not with the results) so a long-running query can be
+        // tracked in the console while we poll; `println` is a no-op when the
+        // spinner is hidden (stderr not a terminal).
+        if let (Some(pb), Some(region)) = (&spinner, region) {
+            pb.println(format!("Athena URL: {}", console_url(region, &query_id)));
+        }
 
         // Poll until terminal state.
         let (scanned_bytes, engine_ms, output_location, statement_type) = loop {
