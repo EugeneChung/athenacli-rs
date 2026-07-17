@@ -22,7 +22,7 @@ use athenacli_core::style::keybindings::{
     self, COMPLETION_MENU, TOGGLE_EDIT_MODE, TOGGLE_MULTI_LINE, TOGGLE_SMART_COMPLETION,
 };
 use athenacli_core::style::{LiveToggles, Theme};
-use athenacli_core::{athena, cancel, output};
+use athenacli_core::{cancel, output};
 use inquire::Confirm;
 use reedline::{
     ColumnarMenu, DefaultHinter, EditCommand, FileBackedHistory, MenuBuilder, Reedline,
@@ -34,7 +34,6 @@ const HISTORY_CAPACITY: usize = 2000;
 pub fn run(exec: &mut SqlExecute, cfg: &Config, config_path: &Path) -> Result<()> {
     let mut session = Session::from_config(cfg);
     let mut config = cfg.clone();
-    let region = exec.region.clone();
 
     // SIGINT -> cancel flag, the Rust KeyboardInterrupt. While reedline reads,
     // Ctrl-C arrives as a key event instead, so this only fires mid-execution.
@@ -137,7 +136,6 @@ pub fn run(exec: &mut SqlExecute, cfg: &Config, config_path: &Path) -> Result<()
                     }
                 };
 
-                let region = region.clone();
                 let mut result_count = 0usize;
                 let mut started = Instant::now();
                 let mut sink = |session: &mut Session, emit: Emit| -> Result<()> {
@@ -145,12 +143,6 @@ pub fn run(exec: &mut SqlExecute, cfg: &Config, config_path: &Path) -> Result<()
                         Emit::Sql(rs) => {
                             if result_count > 0 {
                                 println!();
-                            }
-                            if let Some(region) = &region {
-                                println!(
-                                    "Athena URL: {}",
-                                    athena::console_url(region, &rs.run.query_execution_id)
-                                );
                             }
                             if rs.run.rows.len() > output::ROW_THRESHOLD {
                                 eprintln!(
