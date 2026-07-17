@@ -311,6 +311,11 @@ fn build_editor(
         .with_validator(Box::new(SqlValidator {
             toggles: toggles.clone(),
         }))
+        // Without bracketed paste a paste arrives as a raw key flood: the
+        // validator submits each complete line mid-paste, and reedline 0.48's
+        // abbreviation check slices the batched buffer at `cursor - 1` bytes
+        // (engine.rs:1778), panicking on multibyte chars (e.g. Korean).
+        .use_bracketed_paste(true)
         .with_edit_mode(keybindings::edit_mode(toggles.vi_mode()));
     Ok(line_editor)
 }
